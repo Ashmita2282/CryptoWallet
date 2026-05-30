@@ -1,0 +1,2376 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SecureVault — Decentralized Crypto Wallet</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+    <style>
+        :root {
+            --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --font-mono: 'SF Mono', 'Fira Code', monospace;
+            --border-radius-sm: 6px;
+            --border-radius-md: 10px;
+            --border-radius-lg: 14px;
+
+            /* Light mode */
+            --color-background-primary: #ffffff;
+            --color-background-secondary: #f5f5f5;
+            --color-background-success: #e1f5ee;
+            --color-background-danger: #fdeaea;
+            --color-background-warning: #fef6e4;
+            --color-background-info: #e6f1fb;
+            --color-text-primary: #111111;
+            --color-text-secondary: #555555;
+            --color-text-tertiary: #999999;
+            --color-text-success: #0F6E56;
+            --color-text-danger: #A32D2D;
+            --color-text-warning: #7A4F0D;
+            --color-text-info: #0C447C;
+            --color-border-primary: #111111;
+            --color-border-secondary: #dddddd;
+            --color-border-tertiary: #eeeeee;
+            --color-border-success: #a3d9c4;
+            --color-border-danger: #f5b8b8;
+            --color-border-warning: #f5d9a0;
+            --color-border-info: #a3c4e8;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --color-background-primary: #111111;
+                --color-background-secondary: #1e1e1e;
+                --color-background-success: #0a2e22;
+                --color-background-danger: #2e0e0e;
+                --color-background-warning: #2e1e06;
+                --color-background-info: #091e33;
+                --color-text-primary: #f0f0f0;
+                --color-text-secondary: #aaaaaa;
+                --color-text-tertiary: #666666;
+                --color-text-success: #3ecf98;
+                --color-text-danger: #f87171;
+                --color-text-warning: #fbbf24;
+                --color-text-info: #60a5fa;
+                --color-border-primary: #f0f0f0;
+                --color-border-secondary: #2e2e2e;
+                --color-border-tertiary: #222222;
+                --color-border-success: #1a5c40;
+                --color-border-danger: #5c1a1a;
+                --color-border-warning: #5c3a0a;
+                --color-border-info: #1a3a5c;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            color: var(--color-text-primary);
+            background: var(--color-background-secondary);
+            min-height: 100vh;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 420px;
+            background: var(--color-background-primary);
+            border-radius: var(--border-radius-lg);
+            border: 0.5px solid var(--color-border-tertiary);
+            padding: 1.5rem;
+            position: relative;
+        }
+
+        .app-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 0.5px solid var(--color-border-tertiary);
+        }
+
+        .app-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: var(--color-text-primary);
+            color: var(--color-background-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .app-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .app-subtitle {
+            font-size: 12px;
+            color: var(--color-text-tertiary);
+        }
+
+        .toast {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            background: var(--color-text-primary);
+            color: var(--color-background-primary);
+            font-size: 13px;
+            padding: 9px 16px;
+            border-radius: var(--border-radius-md);
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+            z-index: 9999;
+            max-width: 260px;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        .toast.danger {
+            background: #A32D2D;
+        }
+
+        .toast.success {
+            background: #085041;
+        }
+
+        .nav {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 1.25rem;
+            background: var(--color-background-secondary);
+            border-radius: var(--border-radius-md);
+            padding: 3px;
+        }
+
+        .nav-btn {
+            flex: 1;
+            padding: 7px 4px;
+            border-radius: 6px;
+            border: none;
+            background: transparent;
+            color: var(--color-text-secondary);
+            font-size: 11px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            transition: all 0.15s;
+        }
+
+        .nav-btn i {
+            font-size: 16px;
+        }
+
+        .nav-btn.active {
+            background: var(--color-background-primary);
+            color: var(--color-text-primary);
+            border: 0.5px solid var(--color-border-tertiary);
+        }
+
+        /* LOCK SCREEN */
+        .lock-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.1rem;
+            padding: 1.5rem 0 1rem;
+        }
+
+        .lock-icon-wrap {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            background: var(--color-background-secondary);
+            border: 0.5px solid var(--color-border-tertiary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .shield-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: var(--color-background-success);
+            color: var(--color-text-success);
+            border: 0.5px solid var(--color-border-success);
+            font-weight: 500;
+        }
+
+        .lock-sub {
+            font-size: 13px;
+            color: var(--color-text-secondary);
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .pin-dots {
+            display: flex;
+            gap: 12px;
+        }
+
+        .pin-dot {
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            border: 1.5px solid var(--color-border-primary);
+            background: transparent;
+            transition: background 0.12s;
+        }
+
+        .pin-dot.filled {
+            background: var(--color-text-primary);
+            border-color: var(--color-text-primary);
+        }
+
+        .pin-dot.error {
+            background: #E24B4A;
+            border-color: #E24B4A;
+        }
+
+        .pin-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 9px;
+            width: 234px;
+        }
+
+        .pin-key {
+            height: 52px;
+            border-radius: var(--border-radius-md);
+            border: 0.5px solid var(--color-border-secondary);
+            background: var(--color-background-primary);
+            font-size: 20px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.1s, transform 0.08s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--color-text-primary);
+        }
+
+        .pin-key:hover {
+            background: var(--color-background-secondary);
+        }
+
+        .pin-key:active {
+            transform: scale(0.93);
+        }
+
+        .pin-error {
+            font-size: 12px;
+            color: #E24B4A;
+            height: 16px;
+            text-align: center;
+        }
+
+        .attempts-bar {
+            width: 234px;
+        }
+
+        .attempts-label {
+            font-size: 11px;
+            color: var(--color-text-secondary);
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .attempts-track {
+            height: 4px;
+            background: var(--color-background-secondary);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .attempts-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.3s, background 0.3s;
+            background: #1D9E75;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.visible {
+            display: block;
+        }
+
+        .sec-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: var(--border-radius-md);
+            background: var(--color-background-success);
+            border: 0.5px solid var(--color-border-success);
+            margin-bottom: 1rem;
+            font-size: 12px;
+            color: var(--color-text-success);
+        }
+
+        .sec-bar i {
+            font-size: 15px;
+        }
+
+        .sec-bar span {
+            flex: 1;
+        }
+
+        .lock-link {
+            font-size: 12px;
+            cursor: pointer;
+            text-decoration: underline;
+            color: inherit;
+            opacity: 0.75;
+        }
+
+        .lock-link:hover {
+            opacity: 1;
+        }
+
+        .chain-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+        }
+
+        .chain-tab {
+            padding: 5px 14px;
+            border-radius: 999px;
+            border: 0.5px solid var(--color-border-secondary);
+            font-size: 13px;
+            cursor: pointer;
+            background: var(--color-background-primary);
+            color: var(--color-text-secondary);
+            transition: all 0.15s;
+        }
+
+        .chain-tab.active {
+            background: var(--color-text-primary);
+            color: var(--color-background-primary);
+            border-color: transparent;
+        }
+
+        .balance-card {
+            border-radius: var(--border-radius-lg);
+            border: 0.5px solid var(--color-border-tertiary);
+            background: var(--color-background-primary);
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .frozen-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            border-radius: var(--border-radius-lg);
+            background: rgba(24, 95, 165, 0.1);
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .frozen-overlay.show {
+            display: flex;
+        }
+
+        .frozen-tag {
+            background: #185FA5;
+            color: #E6F1FB;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 5px 16px;
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .balance-label {
+            font-size: 12px;
+            color: var(--color-text-tertiary);
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .balance-amount {
+            font-size: 28px;
+            font-weight: 500;
+            letter-spacing: -0.02em;
+        }
+
+        .balance-usd {
+            font-size: 13px;
+            color: var(--color-text-secondary);
+            margin-top: 2px;
+        }
+
+        .address-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            padding: 7px 10px;
+            background: var(--color-background-secondary);
+            border-radius: var(--border-radius-md);
+        }
+
+        .address-text {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--color-text-secondary);
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--color-text-secondary);
+            padding: 2px;
+            display: flex;
+        }
+
+        .icon-btn:hover {
+            color: var(--color-text-primary);
+        }
+
+        .action-btns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 1.25rem;
+        }
+
+        .action-btn {
+            padding: 9px;
+            border-radius: var(--border-radius-md);
+            border: 0.5px solid var(--color-border-secondary);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: all 0.15s;
+            background: var(--color-background-primary);
+            color: var(--color-text-primary);
+        }
+
+        .action-btn:hover {
+            background: var(--color-background-secondary);
+        }
+
+        .action-btn.primary {
+            background: var(--color-text-primary);
+            color: var(--color-background-primary);
+            border-color: transparent;
+        }
+
+        .action-btn.primary:hover {
+            opacity: 0.85;
+        }
+
+        .action-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .panel {
+            display: none;
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        .panel-title {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 1rem;
+        }
+
+        .field {
+            margin-bottom: 1rem;
+        }
+
+        .field label {
+            display: block;
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            margin-bottom: 5px;
+            letter-spacing: 0.04em;
+        }
+
+        .field input {
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: var(--border-radius-md);
+            border: 0.5px solid var(--color-border-secondary);
+            background: var(--color-background-primary);
+            color: var(--color-text-primary);
+            font-size: 14px;
+            outline: none;
+            font-family: var(--font-sans);
+        }
+
+        .field input:focus {
+            border-color: var(--color-border-primary);
+        }
+
+        .amount-row {
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+        }
+
+        .amount-row .field {
+            flex: 1;
+        }
+
+        .max-btn {
+            padding: 8px 12px;
+            font-size: 12px;
+            border-radius: var(--border-radius-md);
+            border: 0.5px solid var(--color-border-secondary);
+            cursor: pointer;
+            background: var(--color-background-secondary);
+            color: var(--color-text-secondary);
+            white-space: nowrap;
+            font-weight: 500;
+            margin-bottom: 1rem;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 10px;
+            margin-top: 0.5rem;
+            border-radius: var(--border-radius-md);
+            background: var(--color-text-primary);
+            color: var(--color-background-primary);
+            border: none;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: opacity 0.15s;
+        }
+
+        .submit-btn:hover {
+            opacity: 0.85;
+        }
+
+        .section-title {
+            font-size: 11px;
+            color: var(--color-text-tertiary);
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            margin-top: 1.25rem;
+        }
+
+        /* HISTORY */
+        .history-filter {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 1rem;
+        }
+
+        .filter-pill {
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            border: 0.5px solid var(--color-border-secondary);
+            cursor: pointer;
+            background: var(--color-background-primary);
+            color: var(--color-text-secondary);
+            transition: all 0.15s;
+        }
+
+        .filter-pill.active {
+            background: var(--color-text-primary);
+            color: var(--color-background-primary);
+            border-color: transparent;
+        }
+
+        .history-item {
+            border-radius: var(--border-radius-md);
+            border: 0.5px solid var(--color-border-tertiary);
+            background: var(--color-background-primary);
+            padding: 12px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+
+        .history-item:hover {
+            border-color: var(--color-border-primary);
+        }
+
+        .history-top {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .history-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .history-icon.out {
+            background: var(--color-background-danger);
+            color: var(--color-text-danger);
+        }
+
+        .history-icon.in {
+            background: var(--color-background-success);
+            color: var(--color-text-success);
+        }
+
+        .history-meta {
+            flex: 1;
+        }
+
+        .history-label {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .history-chain {
+            font-size: 11px;
+            color: var(--color-text-tertiary);
+        }
+
+        .history-amount {
+            text-align: right;
+        }
+
+        .history-amount .amt {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .history-amount .amt.out {
+            color: var(--color-text-danger);
+        }
+
+        .history-amount .amt.in {
+            color: var(--color-text-success);
+        }
+
+        .history-amount .usd {
+            font-size: 11px;
+            color: var(--color-text-tertiary);
+        }
+
+        .history-details {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 0.5px solid var(--color-border-tertiary);
+            display: none;
+        }
+
+        .history-details.open {
+            display: block;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+        }
+
+        .detail-label {
+            font-size: 11px;
+            color: var(--color-text-secondary);
+        }
+
+        .detail-val {
+            font-size: 11px;
+            font-family: var(--font-mono);
+            color: var(--color-text-primary);
+            max-width: 200px;
+            word-break: break-all;
+            text-align: right;
+        }
+
+        /* SEED PHRASE */
+        .seed-warning {
+            display: flex;
+            gap: 10px;
+            padding: 12px;
+            border-radius: var(--border-radius-md);
+            background: var(--color-background-warning);
+            border: 0.5px solid var(--color-border-warning);
+            margin-bottom: 1rem;
+        }
+
+        .seed-warning i {
+            font-size: 18px;
+            color: var(--color-text-warning);
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .seed-warning p {
+            font-size: 12px;
+            color: var(--color-text-warning);
+            line-height: 1.5;
+        }
+
+        .seed-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .seed-word {
+            background: var(--color-background-secondary);
+            border-radius: var(--border-radius-md);
+            padding: 8px 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 0.5px solid var(--color-border-tertiary);
+        }
+
+        .seed-num {
+            font-size: 10px;
+            color: var(--color-text-tertiary);
+            width: 16px;
+            flex-shrink: 0;
+        }
+
+        .seed-val {
+            font-size: 13px;
+            font-weight: 500;
+            font-family: var(--font-mono);
+            filter: blur(5px);
+            transition: filter 0.2s;
+            color: var(--color-text-primary);
+        }
+
+        .seed-val.revealed {
+            filter: blur(0);
+        }
+
+        .seed-actions {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 1.25rem;
+        }
+
+        .seed-actions button {
+            flex: 1;
+            padding: 9px;
+            border-radius: var(--border-radius-md);
+            border: 0.5px solid var(--color-border-secondary);
+            background: var(--color-background-primary);
+            color: var(--color-text-primary);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .seed-actions button:hover {
+            background: var(--color-background-secondary);
+        }
+
+        .verify-title {
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .verify-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .verify-input {
+            padding: 8px;
+            border-radius: var(--border-radius-md);
+            border: 0.5px solid var(--color-border-secondary);
+            background: var(--color-background-primary);
+            color: var(--color-text-primary);
+            font-size: 13px;
+            font-family: var(--font-mono);
+            outline: none;
+            width: 100%;
+        }
+
+        .verify-input.ok {
+            border-color: #0F6E56;
+        }
+
+        .verify-input.bad {
+            border-color: #A32D2D;
+        }
+
+        .verify-hint {
+            font-size: 11px;
+            color: var(--color-text-tertiary);
+            margin-bottom: 10px;
+        }
+
+        .backup-done {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            border-radius: var(--border-radius-md);
+            background: var(--color-background-success);
+            border: 0.5px solid var(--color-border-success);
+            margin-top: 1rem;
+        }
+
+        .backup-done i {
+            font-size: 20px;
+            color: var(--color-text-success);
+        }
+
+        .backup-done p {
+            font-size: 13px;
+            color: var(--color-text-success);
+            line-height: 1.4;
+        }
+
+        /* FREEZE */
+        .kill-switch-card {
+            border-radius: var(--border-radius-lg);
+            border: 1.5px solid #A32D2D;
+            background: var(--color-background-primary);
+            padding: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .kill-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .kill-header i {
+            font-size: 22px;
+            color: #E24B4A;
+        }
+
+        .kill-title {
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .kill-sub {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            line-height: 1.5;
+            margin-bottom: 1rem;
+        }
+
+        .kill-btn {
+            width: 100%;
+            padding: 12px;
+            border-radius: var(--border-radius-md);
+            background: #A32D2D;
+            color: #FCEBEB;
+            border: none;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: opacity 0.15s;
+        }
+
+        .kill-btn:hover {
+            opacity: 0.85;
+        }
+
+        .kill-btn.armed {
+            background: #501313;
+            animation: pulse-red 1.2s infinite;
+        }
+
+        @keyframes pulse-red {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: 0.65
+            }
+        }
+
+        .kill-status {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            text-align: center;
+            margin-top: 8px;
+        }
+
+        .freeze-list-card {
+            border-radius: var(--border-radius-lg);
+            border: 0.5px solid var(--color-border-tertiary);
+            background: var(--color-background-primary);
+            padding: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .freeze-card-title {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 1rem;
+        }
+
+        .freeze-input-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .freeze-input-row input {
+            flex: 1;
+            padding: 8px 12px;
+            border-radius: var(--border-radius-md);
+            border: 0.5px solid var(--color-border-secondary);
+            background: var(--color-background-primary);
+            color: var(--color-text-primary);
+            font-size: 13px;
+            font-family: var(--font-mono);
+            outline: none;
+        }
+
+        .freeze-input-row button {
+            padding: 8px 14px;
+            border-radius: var(--border-radius-md);
+            border: none;
+            background: #185FA5;
+            color: #E6F1FB;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .frozen-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 0;
+            border-bottom: 0.5px solid var(--color-border-tertiary);
+        }
+
+        .frozen-item:last-child {
+            border-bottom: none;
+        }
+
+        .frozen-addr {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--color-text-secondary);
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .frozen-badge {
+            font-size: 10px;
+            font-weight: 500;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #E6F1FB;
+            color: #0C447C;
+            flex-shrink: 0;
+        }
+
+        .unfreeze-btn {
+            padding: 4px 10px;
+            border-radius: var(--border-radius-md);
+            border: 0.5px solid var(--color-border-secondary);
+            background: var(--color-background-primary);
+            color: var(--color-text-secondary);
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .empty-state {
+            font-size: 13px;
+            color: var(--color-text-tertiary);
+            text-align: center;
+            padding: 1.5rem 0;
+        }
+
+        /* SIGNING MODAL */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--color-background-primary);
+            border-radius: var(--border-radius-lg);
+            border: 0.5px solid var(--color-border-tertiary);
+            width: 100%;
+            max-width: 380px;
+            overflow: hidden;
+        }
+
+        .sign-steps {
+            display: flex;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 0.5px solid var(--color-border-tertiary);
+        }
+
+        .sign-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            flex: 1;
+        }
+
+        .step-dot {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 500;
+            border: 1.5px solid var(--color-border-secondary);
+            background: var(--color-background-secondary);
+            color: var(--color-text-tertiary);
+            transition: all 0.2s;
+        }
+
+        .step-dot.active {
+            border-color: var(--color-text-primary);
+            background: var(--color-text-primary);
+            color: var(--color-background-primary);
+        }
+
+        .step-dot.done {
+            border-color: #0F6E56;
+            background: #E1F5EE;
+            color: #0F6E56;
+        }
+
+        .step-label {
+            font-size: 10px;
+            color: var(--color-text-tertiary);
+            text-align: center;
+        }
+
+        .step-label.active {
+            color: var(--color-text-primary);
+            font-weight: 500;
+        }
+
+        .step-connector {
+            height: 1.5px;
+            flex: 1;
+            background: var(--color-border-tertiary);
+            margin-bottom: 14px;
+            transition: background 0.3s;
+        }
+
+        .step-connector.done {
+            background: #0F6E56;
+        }
+
+        .sign-panel {
+            display: none;
+            padding: 16px;
+        }
+
+        .sign-panel.active {
+            display: block;
+        }
+
+        .sign-panel-title {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .sign-panel-sub {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .tx-review-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 9px 0;
+            border-bottom: 0.5px solid var(--color-border-tertiary);
+            gap: 12px;
+        }
+
+        .tx-review-row:last-child {
+            border-bottom: none;
+        }
+
+        .tx-review-label {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            flex-shrink: 0;
+        }
+
+        .tx-review-val {
+            font-size: 12px;
+            font-weight: 500;
+            text-align: right;
+            word-break: break-all;
+            font-family: var(--font-mono);
+        }
+
+        .tx-review-val.amount {
+            font-size: 15px;
+            font-family: var(--font-sans);
+        }
+
+        .tx-review-val.fee,
+        .tx-review-val.total {
+            font-family: var(--font-sans);
+        }
+
+        .tx-risk {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 10px;
+            border-radius: var(--border-radius-md);
+            margin-top: 10px;
+        }
+
+        .tx-risk.low {
+            background: var(--color-background-success);
+        }
+
+        .tx-risk.med {
+            background: var(--color-background-warning);
+        }
+
+        .tx-risk i {
+            font-size: 15px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .tx-risk.low i {
+            color: var(--color-text-success);
+        }
+
+        .tx-risk.med i {
+            color: var(--color-text-warning);
+        }
+
+        .tx-risk p {
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .tx-risk.low p {
+            color: var(--color-text-success);
+        }
+
+        .tx-risk.med p {
+            color: var(--color-text-warning);
+        }
+
+        .hash-box {
+            background: var(--color-background-secondary);
+            border-radius: var(--border-radius-md);
+            padding: 12px;
+            margin-bottom: 12px;
+            border: 0.5px solid var(--color-border-tertiary);
+        }
+
+        .hash-label {
+            font-size: 11px;
+            color: var(--color-text-tertiary);
+            margin-bottom: 5px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .hash-val {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--color-text-secondary);
+            word-break: break-all;
+            line-height: 1.6;
+        }
+
+        .hash-val span {
+            color: var(--color-text-primary);
+            font-weight: 500;
+        }
+
+        .signing-anim {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0 4px;
+        }
+
+        .signing-ring {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 2px solid var(--color-border-tertiary);
+            border-top-color: var(--color-text-primary);
+            animation: spin 0.9s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .signing-ring.done {
+            animation: none;
+            border-color: #0F6E56;
+            background: #E1F5EE;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .otp-row {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            margin: 10px 0;
+        }
+
+        .otp-input {
+            width: 38px;
+            height: 46px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 500;
+            border-radius: var(--border-radius-md);
+            border: 0.5px solid var(--color-border-secondary);
+            background: var(--color-background-primary);
+            color: var(--color-text-primary);
+            outline: none;
+        }
+
+        .otp-input:focus {
+            border-color: var(--color-border-primary);
+        }
+
+        .hint-code {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--color-text-tertiary);
+            text-align: center;
+            margin-bottom: 6px;
+        }
+
+        .confirmed-banner {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            border-radius: var(--border-radius-md);
+            background: var(--color-background-success);
+            border: 0.5px solid var(--color-border-success);
+            margin-bottom: 12px;
+        }
+
+        .confirmed-banner i {
+            font-size: 22px;
+            color: var(--color-text-success);
+        }
+
+        .confirmed-banner div p:first-child {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--color-text-success);
+        }
+
+        .confirmed-banner div p:last-child {
+            font-size: 11px;
+            color: var(--color-text-success);
+            opacity: 0.8;
+            margin-top: 2px;
+        }
+
+        .receipt-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 7px 0;
+            border-bottom: 0.5px solid var(--color-border-tertiary);
+        }
+
+        .receipt-row:last-child {
+            border-bottom: none;
+        }
+
+        .receipt-label {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+        }
+
+        .receipt-val {
+            font-size: 12px;
+            font-weight: 500;
+            font-family: var(--font-mono);
+            text-align: right;
+            word-break: break-all;
+            max-width: 200px;
+        }
+
+        .receipt-val.green {
+            color: #0F6E56;
+            font-family: var(--font-sans);
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 8px;
+            padding: 12px 16px;
+            border-top: 0.5px solid var(--color-border-tertiary);
+        }
+
+        .modal-footer button {
+            flex: 1;
+            padding: 9px;
+            border-radius: var(--border-radius-md);
+            border: 0.5px solid var(--color-border-secondary);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            background: var(--color-background-primary);
+            color: var(--color-text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: opacity 0.15s;
+        }
+
+        .modal-footer button:hover {
+            background: var(--color-background-secondary);
+        }
+
+        .modal-footer button.primary {
+            background: var(--color-text-primary);
+            color: var(--color-background-primary);
+            border-color: transparent;
+        }
+
+        .modal-footer button.primary:hover {
+            opacity: 0.85;
+        }
+
+        .modal-footer button.danger {
+            background: var(--color-background-danger);
+            color: var(--color-text-danger);
+            border-color: var(--color-border-danger);
+        }
+
+        /* KILL CONFIRM MODAL */
+        .kill-confirm-modal {
+            border: 1.5px solid #A32D2D;
+        }
+
+        .kill-confirm-label {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .kill-confirm-input {
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: var(--border-radius-md);
+            border: 0.5px solid var(--color-border-secondary);
+            background: var(--color-background-primary);
+            color: var(--color-text-primary);
+            font-size: 13px;
+            outline: none;
+            margin-bottom: 1rem;
+            font-family: var(--font-mono);
+        }
+
+        /* SECURITY PANEL */
+        .sec-panel {
+            border-radius: var(--border-radius-lg);
+            border: 0.5px solid var(--color-border-tertiary);
+            background: var(--color-background-primary);
+            padding: 1rem 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .sec-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 0;
+            border-bottom: 0.5px solid var(--color-border-tertiary);
+        }
+
+        .sec-row:last-child {
+            border-bottom: none;
+        }
+
+        .sec-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .sec-dot.green {
+            background: #1D9E75;
+        }
+
+        .sec-dot.amber {
+            background: #EF9F27;
+        }
+
+        .sec-label {
+            font-size: 13px;
+            flex: 1;
+        }
+
+        .sec-val {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+        }
+
+        /* QR */
+        .qr-box {
+            width: 130px;
+            height: 130px;
+            border-radius: var(--border-radius-md);
+            border: 0.5px solid var(--color-border-tertiary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .recv-addr-box {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--color-background-secondary);
+            border-radius: var(--border-radius-md);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--color-text-secondary);
+            word-break: break-all;
+            line-height: 1.6;
+        }
+
+        .copy-row {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .copy-row button {
+            flex: 1;
+            padding: 8px;
+            border-radius: var(--border-radius-md);
+            border: 0.5px solid var(--color-border-secondary);
+            background: var(--color-background-primary);
+            color: var(--color-text-primary);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .copy-row button:hover {
+            background: var(--color-background-secondary);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="toast" id="toast"></div>
+
+    <div class="app-container">
+        <div class="app-header">
+            <div class="app-logo"><i class="ti ti-shield-lock"></i></div>
+            <div>
+                <div class="app-title">SecureVault</div>
+                <div class="app-subtitle">Decentralized Wallet</div>
+            </div>
+        </div>
+
+        <!-- LOCK SCREEN -->
+        <div id="lock-screen">
+            <div class="lock-screen">
+                <div class="lock-icon-wrap"><i class="ti ti-shield-lock" style="font-size:28px"></i></div>
+                <div style="font-size:19px;font-weight:500">Unlock Wallet</div>
+                <div class="shield-badge"><i class="ti ti-shield-check" style="font-size:13px"></i> AES-256 · PIN · 2FA
+                    · Kill Switch</div>
+                <div class="lock-sub">Enter your 6-digit PIN<br><strong>Demo PIN: 123456</strong></div>
+                <div class="pin-dots" id="pin-dots">
+                    <div class="pin-dot" id="d0"></div>
+                    <div class="pin-dot" id="d1"></div>
+                    <div class="pin-dot" id="d2"></div>
+                    <div class="pin-dot" id="d3"></div>
+                    <div class="pin-dot" id="d4"></div>
+                    <div class="pin-dot" id="d5"></div>
+                </div>
+                <div class="pin-error" id="pin-error"></div>
+                <div class="pin-grid">
+                    <button class="pin-key" onclick="pinKey('1')">1</button><button class="pin-key"
+                        onclick="pinKey('2')">2</button><button class="pin-key" onclick="pinKey('3')">3</button>
+                    <button class="pin-key" onclick="pinKey('4')">4</button><button class="pin-key"
+                        onclick="pinKey('5')">5</button><button class="pin-key" onclick="pinKey('6')">6</button>
+                    <button class="pin-key" onclick="pinKey('7')">7</button><button class="pin-key"
+                        onclick="pinKey('8')">8</button><button class="pin-key" onclick="pinKey('9')">9</button>
+                    <button class="pin-key" onclick="biometricLogin()"><i class="ti ti-fingerprint"
+                            style="font-size:22px"></i></button>
+                    <button class="pin-key" onclick="pinKey('0')">0</button>
+                    <button class="pin-key" onclick="pinDel()"><i class="ti ti-backspace"
+                            style="font-size:16px"></i></button>
+                </div>
+                <div class="attempts-bar">
+                    <div class="attempts-label"><span>Failed attempts</span><span id="attempts-count">0 / 5</span></div>
+                    <div class="attempts-track">
+                        <div class="attempts-fill" id="attempts-fill" style="width:0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN WALLET -->
+        <div class="section" id="wallet-section">
+            <div class="sec-bar" id="sec-bar">
+                <i class="ti ti-shield-check"></i>
+                <span id="sec-bar-text">Vault unlocked · PIN + 2FA · AES-256</span>
+                <span class="lock-link" onclick="lockWallet()">Lock</span>
+            </div>
+
+            <div class="nav">
+                <button class="nav-btn active" id="nav-wallet" onclick="switchTab('wallet')"><i
+                        class="ti ti-wallet"></i>Wallet</button>
+                <button class="nav-btn" id="nav-history" onclick="switchTab('history')"><i
+                        class="ti ti-history"></i>History</button>
+                <button class="nav-btn" id="nav-seed" onclick="switchTab('seed')"><i class="ti ti-key"></i>Seed</button>
+                <button class="nav-btn" id="nav-freeze" onclick="switchTab('freeze')"><i
+                        class="ti ti-snowflake"></i>Freeze</button>
+                <button class="nav-btn" id="nav-security" onclick="switchTab('security')"><i
+                        class="ti ti-shield"></i>Security</button>
+            </div>
+
+            <!-- WALLET TAB -->
+            <div id="tab-wallet" class="section visible">
+                <div class="chain-tabs">
+                    <button class="chain-tab active" onclick="switchChain('btc',this)">₿ Bitcoin</button>
+                    <button class="chain-tab" onclick="switchChain('eth',this)">Ξ Ethereum</button>
+                    <button class="chain-tab" onclick="switchChain('sol',this)">◎ Solana</button>
+                </div>
+                <div class="balance-card" id="balance-card">
+                    <div class="frozen-overlay" id="frozen-overlay">
+                        <div class="frozen-tag"><i class="ti ti-snowflake" style="font-size:14px"></i> Wallet Frozen
+                        </div>
+                        <div style="font-size:11px;color:#185FA5;margin-top:4px">All transactions blocked</div>
+                    </div>
+                    <div class="balance-label" id="chain-label">Bitcoin · BTC</div>
+                    <div class="balance-amount" id="balance-amount">0.4821 BTC</div>
+                    <div class="balance-usd" id="balance-usd">≈ $29,416.82 USD</div>
+                    <div class="address-row">
+                        <span class="address-text" id="wallet-address">bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh</span>
+                        <button class="icon-btn" onclick="copyAddress()"><i class="ti ti-copy"
+                                style="font-size:14px"></i></button>
+                    </div>
+                </div>
+                <div class="action-btns">
+                    <button class="action-btn primary" id="btn-send" onclick="showPanel('send')"><i
+                            class="ti ti-arrow-up-right"></i> Send</button>
+                    <button class="action-btn" onclick="showPanel('receive')"><i class="ti ti-arrow-down-left"></i>
+                        Receive</button>
+                </div>
+                <div id="panel-send" class="panel active">
+                    <p class="panel-title">Send <span id="send-ticker">BTC</span></p>
+                    <div class="field"><label>Recipient address</label><input type="text" id="send-to"
+                            placeholder="Paste wallet address…" /></div>
+                    <div class="amount-row">
+                        <div class="field"><label>Amount (<span id="send-ticker2">BTC</span>)</label><input
+                                type="number" id="send-amount" placeholder="0.00" min="0" step="0.0001"
+                                oninput="updateSummary()" /></div>
+                        <button class="max-btn" onclick="setMax()">Max</button>
+                    </div>
+                    <div class="field"><label>Network fee</label><input type="text" id="fee-display" readonly
+                            style="color:var(--color-text-secondary)" /></div>
+                    <div
+                        style="display:flex;justify-content:space-between;padding:8px 0;border-top:0.5px solid var(--color-border-tertiary);font-size:13px;color:var(--color-text-secondary)">
+                        <span>You send</span><span id="you-send"
+                            style="color:var(--color-text-primary);font-weight:500">—</span></div>
+                    <div
+                        style="display:flex;justify-content:space-between;padding:8px 0;border-top:0.5px solid var(--color-border-tertiary);font-size:13px;color:var(--color-text-secondary)">
+                        <span>Recipient gets</span><span id="they-get"
+                            style="color:var(--color-text-primary);font-weight:500">—</span></div>
+                    <button class="submit-btn" onclick="openSigningFlow()"><i class="ti ti-writing-sign"></i> Review
+                        &amp; Sign</button>
+                </div>
+                <div id="panel-receive" class="panel">
+                    <p class="panel-title">Receive <span id="recv-ticker">BTC</span></p>
+                    <div style="display:flex;flex-direction:column;align-items:center;gap:1rem;padding:1rem 0">
+                        <div class="qr-box">
+                            <svg width="100" height="100" viewBox="0 0 110 110" fill="none">
+                                <rect x="4" y="4" width="40" height="40" rx="3" stroke="currentColor" stroke-width="3"
+                                    fill="none" />
+                                <rect x="14" y="14" width="20" height="20" rx="1" fill="currentColor" />
+                                <rect x="66" y="4" width="40" height="40" rx="3" stroke="currentColor" stroke-width="3"
+                                    fill="none" />
+                                <rect x="76" y="14" width="20" height="20" rx="1" fill="currentColor" />
+                                <rect x="4" y="66" width="40" height="40" rx="3" stroke="currentColor" stroke-width="3"
+                                    fill="none" />
+                                <rect x="14" y="76" width="20" height="20" rx="1" fill="currentColor" />
+                                <rect x="56" y="56" width="8" height="8" fill="currentColor" />
+                                <rect x="68" y="56" width="8" height="8" fill="currentColor" />
+                                <rect x="80" y="56" width="8" height="8" fill="currentColor" />
+                                <rect x="56" y="68" width="8" height="8" fill="currentColor" />
+                                <rect x="80" y="68" width="8" height="8" fill="currentColor" />
+                                <rect x="56" y="80" width="8" height="8" fill="currentColor" />
+                                <rect x="68" y="80" width="20" height="8" fill="currentColor" />
+                                <rect x="92" y="56" width="14" height="8" fill="currentColor" />
+                                <rect x="98" y="68" width="8" height="8" fill="currentColor" />
+                                <rect x="92" y="80" width="14" height="14" fill="currentColor" />
+                                <rect x="56" y="92" width="8" height="14" fill="currentColor" />
+                            </svg>
+                        </div>
+                        <div class="recv-addr-box" id="recv-address">bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh</div>
+                        <div class="copy-row">
+                            <button onclick="copyAddress()"><i class="ti ti-copy" style="font-size:14px"></i>
+                                Copy</button>
+                            <button onclick="showToast('Sharing…','')"><i class="ti ti-share"
+                                    style="font-size:14px"></i> Share</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HISTORY TAB -->
+            <div id="tab-history" class="section">
+                <div class="history-filter">
+                    <button class="filter-pill active" onclick="filterHistory('all',this)">All</button>
+                    <button class="filter-pill" onclick="filterHistory('sent',this)">Sent</button>
+                    <button class="filter-pill" onclick="filterHistory('received',this)">Received</button>
+                </div>
+                <div id="history-list"></div>
+            </div>
+
+            <!-- SEED TAB -->
+            <div id="tab-seed" class="section">
+                <div class="seed-warning">
+                    <i class="ti ti-alert-triangle"></i>
+                    <p>Never share your seed phrase with anyone. Anyone with these 12 words can access your wallet.
+                        Write them down offline and store securely.</p>
+                </div>
+                <div class="section-title">Your 12-word recovery phrase</div>
+                <div class="seed-grid" id="seed-grid"></div>
+                <div class="seed-actions">
+                    <button onclick="toggleReveal()"><i class="ti ti-eye" id="reveal-icon"></i> <span
+                            id="reveal-label">Reveal words</span></button>
+                    <button onclick="copySeed()"><i class="ti ti-copy"></i> Copy</button>
+                </div>
+                <div style="border-top:0.5px solid var(--color-border-tertiary);padding-top:1rem">
+                    <p class="verify-title">Verify your backup</p>
+                    <p class="verify-hint">Enter the 3 words below to confirm you've written them down correctly.</p>
+                    <div class="verify-grid" id="verify-grid"></div>
+                    <button class="submit-btn" onclick="verifySeed()" style="margin-top:0"><i class="ti ti-check"></i>
+                        Confirm backup</button>
+                    <div id="backup-done" style="display:none" class="backup-done">
+                        <i class="ti ti-circle-check"></i>
+                        <p>Seed phrase verified! Your wallet is fully recoverable.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FREEZE TAB -->
+            <div id="tab-freeze" class="section">
+                <div class="kill-switch-card">
+                    <div class="kill-header"><i class="ti ti-alert-octagon"></i>
+                        <div class="kill-title">Emergency kill switch</div>
+                    </div>
+                    <p class="kill-sub">Instantly freezes ALL assets, blocks all transactions, and broadcasts emergency
+                        lockdown. Type <strong>KILL SWITCH</strong> to confirm.</p>
+                    <button class="kill-btn" id="kill-btn" onclick="armKillSwitch()"><i class="ti ti-alert-octagon"></i>
+                        <span id="kill-label">Activate kill switch</span></button>
+                    <p class="kill-status" id="kill-status">All systems nominal</p>
+                </div>
+                <div class="freeze-list-card">
+                    <div class="freeze-card-title"><i class="ti ti-snowflake"
+                            style="font-size:15px;vertical-align:-2px;margin-right:6px"></i>Freeze an external address
+                    </div>
+                    <div class="freeze-input-row">
+                        <input type="text" id="freeze-input" placeholder="Enter wallet address to freeze…" />
+                        <button onclick="freezeAddress()"><i class="ti ti-snowflake" style="font-size:14px"></i>
+                            Freeze</button>
+                    </div>
+                    <div id="frozen-list">
+                        <div class="empty-state">No addresses frozen</div>
+                    </div>
+                </div>
+                <div class="freeze-list-card" style="margin-bottom:0">
+                    <div class="freeze-card-title"><i class="ti ti-lock"
+                            style="font-size:15px;vertical-align:-2px;margin-right:6px"></i>Freeze my own wallet</div>
+                    <p style="font-size:12px;color:var(--color-text-secondary);margin-bottom:1rem;line-height:1.5">Block
+                        all outgoing sends — useful if you suspect unauthorized access.</p>
+                    <button class="action-btn" id="self-freeze-btn" onclick="toggleSelfFreeze()"
+                        style="width:100%;padding:9px;font-size:13px"><i class="ti ti-snowflake"></i> <span
+                            id="self-freeze-label">Freeze my wallet</span></button>
+                </div>
+            </div>
+
+            <!-- SECURITY TAB -->
+            <div id="tab-security" class="section">
+                <div class="section-title">Protection status</div>
+                <div class="sec-panel">
+                    <div class="sec-row">
+                        <div class="sec-dot green"></div>
+                        <div class="sec-label">PIN protection (6-digit)</div>
+                        <div class="sec-val">Active</div>
+                    </div>
+                    <div class="sec-row">
+                        <div class="sec-dot green"></div>
+                        <div class="sec-label">2FA (TOTP)</div>
+                        <div class="sec-val">Enabled</div>
+                    </div>
+                    <div class="sec-row">
+                        <div class="sec-dot green"></div>
+                        <div class="sec-label">Biometric auth</div>
+                        <div class="sec-val">Registered</div>
+                    </div>
+                    <div class="sec-row">
+                        <div class="sec-dot green"></div>
+                        <div class="sec-label">Transaction signing (4-step)</div>
+                        <div class="sec-val">Enabled</div>
+                    </div>
+                    <div class="sec-row">
+                        <div class="sec-dot green"></div>
+                        <div class="sec-label">AES-256 local encryption</div>
+                        <div class="sec-val">On</div>
+                    </div>
+                    <div class="sec-row">
+                        <div class="sec-dot green"></div>
+                        <div class="sec-label">Auto-lock (2 min)</div>
+                        <div class="sec-val">Active</div>
+                    </div>
+                    <div class="sec-row">
+                        <div class="sec-dot green"></div>
+                        <div class="sec-label">Emergency kill switch</div>
+                        <div class="sec-val">Armed &amp; ready</div>
+                    </div>
+                    <div class="sec-row">
+                        <div class="sec-dot green"></div>
+                        <div class="sec-label">Address freeze system</div>
+                        <div class="sec-val">Active</div>
+                    </div>
+                    <div class="sec-row">
+                        <div class="sec-dot amber" id="seed-dot"></div>
+                        <div class="sec-label">Seed phrase backup</div>
+                        <div class="sec-val" id="seed-status-val">Not verified</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SIGNING MODAL -->
+    <div class="modal-overlay" id="signing-modal">
+        <div class="modal">
+            <div class="sign-steps">
+                <div class="sign-step">
+                    <div class="step-dot active" id="step-dot-1"><span id="step-icon-1">1</span></div>
+                    <div class="step-label active" id="step-label-1">Review</div>
+                </div>
+                <div class="step-connector" id="conn-1"></div>
+                <div class="sign-step">
+                    <div class="step-dot" id="step-dot-2"><span id="step-icon-2">2</span></div>
+                    <div class="step-label" id="step-label-2">Sign</div>
+                </div>
+                <div class="step-connector" id="conn-2"></div>
+                <div class="sign-step">
+                    <div class="step-dot" id="step-dot-3"><span id="step-icon-3">3</span></div>
+                    <div class="step-label" id="step-label-3">2FA</div>
+                </div>
+                <div class="step-connector" id="conn-3"></div>
+                <div class="sign-step">
+                    <div class="step-dot" id="step-dot-4"><span id="step-icon-4">4</span></div>
+                    <div class="step-label" id="step-label-4">Done</div>
+                </div>
+            </div>
+            <div class="sign-panel active" id="sign-step-1">
+                <div class="sign-panel-title"><i class="ti ti-file-description" style="font-size:16px"></i> Transaction
+                    review</div>
+                <div class="sign-panel-sub">Verify all details before signing. This cannot be reversed.</div>
+                <div id="tx-review-rows"></div>
+                <div id="tx-risk-block"></div>
+            </div>
+            <div class="sign-panel" id="sign-step-2">
+                <div class="sign-panel-title"><i class="ti ti-lock" style="font-size:16px"></i> Signing transaction
+                </div>
+                <div class="sign-panel-sub">Your private key signs locally. Keys never leave your device.</div>
+                <div class="hash-box">
+                    <div class="hash-label">Transaction hash</div>
+                    <div class="hash-val" id="tx-hash-display">—</div>
+                </div>
+                <div class="hash-box">
+                    <div class="hash-label">Signature (ECDSA)</div>
+                    <div class="hash-val" id="tx-sig-display">—</div>
+                </div>
+                <div class="signing-anim">
+                    <div class="signing-ring" id="signing-ring"></div>
+                    <div style="font-size:12px;color:var(--color-text-secondary)" id="signing-status">Computing
+                        cryptographic signature…</div>
+                </div>
+            </div>
+            <div class="sign-panel" id="sign-step-3">
+                <div class="sign-panel-title"><i class="ti ti-device-mobile" style="font-size:16px"></i> 2FA
+                    confirmation</div>
+                <div class="sign-panel-sub">Enter the 6-digit code from your authenticator app.</div>
+                <div class="hint-code">Demo code: <strong>482916</strong></div>
+                <div class="otp-row">
+                    <input class="otp-input" maxlength="1" id="o0" oninput="otpMove(0)" />
+                    <input class="otp-input" maxlength="1" id="o1" oninput="otpMove(1)" />
+                    <input class="otp-input" maxlength="1" id="o2" oninput="otpMove(2)" />
+                    <input class="otp-input" maxlength="1" id="o3" oninput="otpMove(3)" />
+                    <input class="otp-input" maxlength="1" id="o4" oninput="otpMove(4)" />
+                    <input class="otp-input" maxlength="1" id="o5" oninput="otpMove(5)" />
+                </div>
+                <div style="font-size:11px;color:var(--color-text-tertiary);text-align:center">Signed TX hash: <span
+                        id="short-hash" style="font-family:var(--font-mono)"></span></div>
+            </div>
+            <div class="sign-panel" id="sign-step-4">
+                <div class="confirmed-banner"><i class="ti ti-circle-check"></i>
+                    <div>
+                        <p>Transaction confirmed</p>
+                        <p id="receipt-time">Broadcast at —</p>
+                    </div>
+                </div>
+                <div id="receipt-rows"></div>
+            </div>
+            <div class="modal-footer">
+                <button onclick="cancelSigning()" id="cancel-btn"><i class="ti ti-x" style="font-size:13px"></i>
+                    Cancel</button>
+                <button class="primary" onclick="nextStep()" id="next-btn"><i class="ti ti-arrow-right"
+                        style="font-size:13px"></i> <span id="next-label">Continue</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- KILL CONFIRM MODAL -->
+    <div class="modal-overlay" id="modal-kill">
+        <div class="modal kill-confirm-modal" style="max-width:340px;padding:1.5rem">
+            <div style="font-size:15px;font-weight:500;color:#E24B4A;margin-bottom:6px"><i class="ti ti-alert-octagon"
+                    style="vertical-align:-2px;margin-right:6px"></i>Confirm kill switch</div>
+            <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:1.25rem;line-height:1.5">This
+                will freeze your entire wallet immediately. Type <strong>KILL SWITCH</strong> to confirm.</div>
+            <div class="kill-confirm-label">Confirmation phrase</div>
+            <input class="kill-confirm-input" id="kill-confirm-input" placeholder="KILL SWITCH" />
+            <div class="modal-footer" style="padding:0;border:none">
+                <button onclick="closeKillModal()">Cancel</button>
+                <button class="danger" onclick="executeKillSwitch()"><i class="ti ti-alert-octagon"
+                        style="font-size:13px"></i> Execute</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================
+        // CONSTANTS & STATE
+        // =====================
+        const CORRECT_PIN = '123456';
+        const CORRECT_OTP = '482916';
+        const SEED_WORDS = ['abandon', 'ability', 'able', 'about', 'above', 'absent', 'absorb', 'abstract', 'absurd', 'abuse', 'access', 'account'];
+        const VERIFY_POSITIONS = [2, 6, 10];
+
+        let pinEntry = '', failedAttempts = 0, walletLocked = false;
+        let currentChain = 'btc', currentStep = 1, pendingTx = null;
+        let generatedHash = '', generatedSig = '';
+        let selfFrozen = false, killActivated = false;
+        let frozenAddresses = [];
+        let seedRevealed = false, seedVerified = false;
+        let historyFilter = 'all';
+        let autoLockTimer = null;
+
+        const chains = {
+            btc: { label: 'Bitcoin · BTC', ticker: 'BTC', balance: 0.4821, price: 61020, address: 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh', fee: 0.00003 },
+            eth: { label: 'Ethereum · ETH', ticker: 'ETH', balance: 3.1408, price: 3210, address: '0x742d35Cc6634C0532925a3b8D4C9B3A7eF4E3f12', fee: 0.0008 },
+            sol: { label: 'Solana · SOL', ticker: 'SOL', balance: 48.92, price: 148, address: '7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV', fee: 0.000005 }
+        };
+
+        const allHistory = [
+            { id: 'tx001', dir: 'out', chain: 'btc', label: 'Sent', addr: 'bc1qnp9gu6xdgdpvkzjcs6p7znpqnxsqe8gmnwl5q6', amount: 0.0320, price: 61020, date: 'May 12', hash: 'a3f9e2b7c1d4f6e8a9b0c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3', sig: '3045022100e4b8c2...d9f021' },
+            { id: 'tx002', dir: 'in', chain: 'btc', label: 'Received', addr: 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq', amount: 0.1500, price: 61020, date: 'May 14', hash: 'b4g0f3c8d2e5g7f9b0c1d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5', sig: '3046022100f5c9d3...e0a132' },
+            { id: 'tx003', dir: 'out', chain: 'eth', label: 'Sent', addr: '0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe', amount: 0.5000, price: 3210, date: 'May 15', hash: 'c5h1g4d9e3f6h8g0c1d2e5f6g7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6', sig: '3044022052a4e2...f1b243' },
+            { id: 'tx004', dir: 'in', chain: 'eth', label: 'Received', addr: '0x4e9ce36e442e55ecd9025b9a6e0d88485d628a67', amount: 1.0000, price: 3210, date: 'May 11', hash: 'd6i2h5e0f4g7i9h1d2e3f6g7h8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7', sig: '3045022100g6d0e4...a2c354' },
+            { id: 'tx005', dir: 'in', chain: 'sol', label: 'Received', addr: 'Hb3goLgpHGYgKz2MBsX6CsHnEk1qTF4eTRnNGNExLgME', amount: 20.00, price: 148, date: 'May 16', hash: 'e7j3i6f1g5h8j0i2e3f4g7h8i9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8', sig: '3046022100h7e1f5...b3d465' },
+        ];
+
+        // =====================
+        // PIN / LOCK
+        // =====================
+        function pinKey(k) {
+            if (walletLocked || pinEntry.length >= 6) return;
+            pinEntry += k; updateDots();
+            if (pinEntry.length === 6) setTimeout(checkPin, 200);
+        }
+        function pinDel() { pinEntry = pinEntry.slice(0, -1); updateDots(); document.getElementById('pin-error').textContent = ''; }
+        function updateDots() {
+            for (let i = 0; i < 6; i++) {
+                const d = document.getElementById('d' + i);
+                d.classList.toggle('filled', i < pinEntry.length);
+                d.classList.remove('error');
+            }
+        }
+        function checkPin() {
+            if (pinEntry === CORRECT_PIN) { unlockWallet(); return; }
+            failedAttempts++; pinEntry = '';
+            for (let i = 0; i < 6; i++) { const d = document.getElementById('d' + i); d.classList.remove('filled'); d.classList.add('error'); }
+            setTimeout(() => { for (let i = 0; i < 6; i++) document.getElementById('d' + i).classList.remove('error'); }, 600);
+            const pct = (failedAttempts / 5) * 100;
+            const fill = document.getElementById('attempts-fill');
+            fill.style.width = pct + '%';
+            fill.style.background = failedAttempts >= 4 ? '#E24B4A' : failedAttempts >= 2 ? '#EF9F27' : '#1D9E75';
+            document.getElementById('attempts-count').textContent = failedAttempts + ' / 5';
+            document.getElementById('pin-error').textContent = failedAttempts >= 5 ? 'Wallet locked. Too many attempts.' : 'Wrong PIN. ' + (5 - failedAttempts) + ' attempt(s) left.';
+            if (failedAttempts >= 5) walletLocked = true;
+        }
+        function biometricLogin() { showToast('Biometric verified ✓', ''); setTimeout(unlockWallet, 500); }
+        function unlockWallet() {
+            document.getElementById('lock-screen').style.display = 'none';
+            document.getElementById('wallet-section').classList.add('visible');
+            updateBalanceCard(); buildSeedGrid(); buildVerifyGrid(); renderHistory();
+            resetAutoLock();
+        }
+        function lockWallet() {
+            document.getElementById('lock-screen').style.display = '';
+            document.getElementById('wallet-section').classList.remove('visible');
+            pinEntry = ''; updateDots(); document.getElementById('pin-error').textContent = '';
+            clearTimeout(autoLockTimer);
+        }
+        function resetAutoLock() {
+            clearTimeout(autoLockTimer);
+            autoLockTimer = setTimeout(() => { lockWallet(); showToast('Auto-locked after inactivity', ''); }, 120000);
+        }
+        document.addEventListener('click', () => { if (document.getElementById('wallet-section').classList.contains('visible')) resetAutoLock(); });
+
+        // =====================
+        // NAVIGATION
+        // =====================
+        function switchTab(t) {
+            ['wallet', 'history', 'seed', 'freeze', 'security'].forEach(id => {
+                document.getElementById('tab-' + id).classList.toggle('visible', id === t);
+                document.getElementById('nav-' + id).classList.toggle('active', id === t);
+            });
+        }
+
+        // =====================
+        // WALLET
+        // =====================
+        function switchChain(chain, btn) {
+            currentChain = chain;
+            document.querySelectorAll('.chain-tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+            updateBalanceCard();
+            document.getElementById('send-amount').value = ''; updateSummary();
+        }
+        function updateBalanceCard() {
+            const c = chains[currentChain];
+            document.getElementById('chain-label').textContent = c.label;
+            document.getElementById('balance-amount').textContent = c.balance + ' ' + c.ticker;
+            document.getElementById('balance-usd').textContent = '≈ $' + (c.balance * c.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USD';
+            document.getElementById('wallet-address').textContent = c.address;
+            document.getElementById('recv-address').textContent = c.address;
+            document.getElementById('send-ticker').textContent = c.ticker;
+            document.getElementById('send-ticker2').textContent = c.ticker;
+            document.getElementById('recv-ticker').textContent = c.ticker;
+            document.getElementById('fee-display').value = c.fee + ' ' + c.ticker;
+            updateFreezeUI();
+        }
+        function showPanel(p) {
+            if ((selfFrozen || killActivated) && p === 'send') { showToast('Wallet is frozen — sending blocked', 'danger'); return; }
+            document.getElementById('panel-send').classList.toggle('active', p === 'send');
+            document.getElementById('panel-receive').classList.toggle('active', p === 'receive');
+        }
+        function setMax() {
+            const c = chains[currentChain];
+            document.getElementById('send-amount').value = parseFloat(Math.max(0, c.balance - c.fee).toFixed(8));
+            updateSummary();
+        }
+        function updateSummary() {
+            const c = chains[currentChain];
+            const amt = parseFloat(document.getElementById('send-amount').value) || 0;
+            document.getElementById('you-send').textContent = amt > 0 ? (amt + c.fee).toFixed(8) + ' ' + c.ticker : '—';
+            document.getElementById('they-get').textContent = amt > 0 ? amt.toFixed(8) + ' ' + c.ticker : '—';
+        }
+        function copyAddress() { navigator.clipboard.writeText(chains[currentChain].address).catch(() => { }); showToast('Address copied!', ''); }
+
+        // =====================
+        // SIGNING FLOW
+        // =====================
+        function fakeHash() { return Array.from({ length: 64 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join(''); }
+        function fakeSig() { return '3045022100' + fakeHash().slice(0, 16) + '...' + fakeHash().slice(0, 6); }
+
+        function openSigningFlow() {
+            if (selfFrozen || killActivated) { showToast('Wallet is frozen', 'danger'); return; }
+            const to = document.getElementById('send-to').value.trim();
+            const amt = parseFloat(document.getElementById('send-amount').value);
+            const c = chains[currentChain];
+            if (!to) { showToast('Enter a recipient address', 'danger'); return; }
+            if (!amt || amt <= 0) { showToast('Enter an amount', 'danger'); return; }
+            if (amt + c.fee > c.balance) { showToast('Insufficient balance', 'danger'); return; }
+            if (frozenAddresses.includes(to.toLowerCase())) { showToast('⚠ Recipient address is frozen!', 'danger'); return; }
+            pendingTx = { to, amt, chain: currentChain, ticker: c.ticker, fee: c.fee, price: c.price, from: c.address };
+            generatedHash = fakeHash(); generatedSig = fakeSig();
+            currentStep = 1; resetStepUI(); buildTxReview();
+            document.getElementById('signing-modal').classList.add('open');
+        }
+        function resetStepUI() {
+            for (let i = 1; i <= 4; i++) {
+                document.getElementById('step-dot-' + i).className = 'step-dot';
+                document.getElementById('step-label-' + i).className = 'step-label';
+                document.getElementById('step-icon-' + i).textContent = i;
+                document.getElementById('sign-step-' + i).classList.remove('active');
+            }
+            for (let i = 1; i <= 3; i++) document.getElementById('conn-' + i).classList.remove('done');
+            activateStep(1);
+            document.getElementById('cancel-btn').style.display = '';
+            document.getElementById('next-btn').style.display = '';
+            document.getElementById('next-label').textContent = 'Continue';
+            document.getElementById('next-btn').disabled = false;
+        }
+        function activateStep(n) {
+            document.getElementById('step-dot-' + n).classList.add('active');
+            document.getElementById('step-label-' + n).classList.add('active');
+            document.getElementById('sign-step-' + n).classList.add('active');
+        }
+        function markDone(n) {
+            const dot = document.getElementById('step-dot-' + n);
+            dot.classList.remove('active'); dot.classList.add('done');
+            document.getElementById('step-label-' + n).classList.remove('active');
+            document.getElementById('step-icon-' + n).innerHTML = '<i class="ti ti-check" style="font-size:12px"></i>';
+            if (n <= 3) document.getElementById('conn-' + n).classList.add('done');
+        }
+        function buildTxReview() {
+            const tx = pendingTx;
+            const total = (tx.amt + tx.fee).toFixed(8);
+            const usd = (tx.amt * tx.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const risk = tx.amt > 0.3 ? 'med' : 'low';
+            document.getElementById('tx-review-rows').innerHTML = `
+      <div class="tx-review-row"><span class="tx-review-label">From</span><span class="tx-review-val">${tx.from.slice(0, 12)}…${tx.from.slice(-8)}</span></div>
+      <div class="tx-review-row"><span class="tx-review-label">To</span><span class="tx-review-val">${tx.to.slice(0, 12)}…${tx.to.slice(-8)}</span></div>
+      <div class="tx-review-row"><span class="tx-review-label">Amount</span><span class="tx-review-val amount">${tx.amt} ${tx.ticker} <span style="font-size:12px;color:var(--color-text-secondary);font-weight:400">≈ $${usd}</span></span></div>
+      <div class="tx-review-row"><span class="tx-review-label">Network fee</span><span class="tx-review-val fee">${tx.fee} ${tx.ticker}</span></div>
+      <div class="tx-review-row"><span class="tx-review-label">Total deducted</span><span class="tx-review-val total">${total} ${tx.ticker}</span></div>
+      <div class="tx-review-row"><span class="tx-review-label">Network</span><span class="tx-review-val" style="font-family:var(--font-sans)">${chains[tx.chain].label}</span></div>`;
+            document.getElementById('tx-risk-block').innerHTML = risk === 'low'
+                ? `<div class="tx-risk low"><i class="ti ti-shield-check"></i><p>Low risk — address format valid, amount within normal range.</p></div>`
+                : `<div class="tx-risk med"><i class="ti ti-alert-triangle"></i><p>Medium risk — large amount detected. Double-check the recipient address.</p></div>`;
+        }
+        function nextStep() {
+            if (currentStep === 1) {
+                markDone(1); currentStep = 2;
+                document.getElementById('sign-step-1').classList.remove('active');
+                activateStep(2);
+                document.getElementById('next-btn').disabled = true;
+                document.getElementById('next-label').textContent = 'Signing…';
+                document.getElementById('tx-hash-display').textContent = 'Computing…';
+                document.getElementById('tx-sig-display').textContent = 'Waiting…';
+                document.getElementById('signing-ring').className = 'signing-ring';
+                document.getElementById('signing-ring').innerHTML = '';
+                document.getElementById('signing-status').textContent = 'Computing cryptographic signature…';
+                setTimeout(() => {
+                    document.getElementById('tx-hash-display').innerHTML = '<span>' + generatedHash.slice(0, 32) + '</span>' + generatedHash.slice(32);
+                    document.getElementById('signing-status').textContent = 'Signature verified ✓';
+                    document.getElementById('signing-ring').className = 'signing-ring done';
+                    document.getElementById('signing-ring').innerHTML = '<i class="ti ti-check" style="font-size:18px;color:#0F6E56"></i>';
+                    setTimeout(() => {
+                        document.getElementById('tx-sig-display').innerHTML = '<span>' + generatedSig + '</span>';
+                        document.getElementById('next-btn').disabled = false;
+                        document.getElementById('next-label').textContent = 'Enter 2FA';
+                    }, 600);
+                }, 2000);
+            } else if (currentStep === 2) {
+                markDone(2); currentStep = 3;
+                document.getElementById('sign-step-2').classList.remove('active');
+                activateStep(3);
+                document.getElementById('next-label').textContent = 'Confirm';
+                document.getElementById('short-hash').textContent = generatedHash.slice(0, 8) + '…' + generatedHash.slice(-8);
+                for (let i = 0; i < 6; i++) document.getElementById('o' + i).value = '';
+                setTimeout(() => document.getElementById('o0').focus(), 100);
+            } else if (currentStep === 3) {
+                const code = [0, 1, 2, 3, 4, 5].map(i => document.getElementById('o' + i).value).join('');
+                if (code !== CORRECT_OTP) { showToast('Wrong 2FA code', 'danger'); for (let i = 0; i < 6; i++)document.getElementById('o' + i).value = ''; document.getElementById('o0').focus(); return; }
+                markDone(3); currentStep = 4;
+                document.getElementById('sign-step-3').classList.remove('active');
+                activateStep(4); markDone(4);
+                document.getElementById('conn-3').classList.add('done');
+                buildReceipt();
+                document.getElementById('next-label').textContent = 'Done';
+                document.getElementById('cancel-btn').style.display = 'none';
+                addToHistory();
+            } else if (currentStep === 4) {
+                closeSigning();
+                document.getElementById('send-to').value = '';
+                document.getElementById('send-amount').value = '';
+                updateSummary();
+                showToast('Transaction signed & broadcast ✓', 'success');
+            }
+        }
+        function buildReceipt() {
+            const tx = pendingTx;
+            const ts = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            document.getElementById('receipt-time').textContent = 'Broadcast at ' + ts;
+            document.getElementById('receipt-rows').innerHTML = `
+      <div class="receipt-row"><span class="receipt-label">Amount</span><span class="receipt-val" style="font-family:var(--font-sans)">${tx.amt} ${tx.ticker}</span></div>
+      <div class="receipt-row"><span class="receipt-label">To</span><span class="receipt-val">${tx.to.slice(0, 10)}…${tx.to.slice(-8)}</span></div>
+      <div class="receipt-row"><span class="receipt-label">TX hash</span><span class="receipt-val">${generatedHash.slice(0, 10)}…${generatedHash.slice(-10)}</span></div>
+      <div class="receipt-row"><span class="receipt-label">Signature</span><span class="receipt-val">${generatedSig.slice(0, 18)}…</span></div>
+      <div class="receipt-row"><span class="receipt-label">Fee</span><span class="receipt-val" style="font-family:var(--font-sans)">${tx.fee} ${tx.ticker}</span></div>
+      <div class="receipt-row"><span class="receipt-label">Status</span><span class="receipt-val green">Confirmed ✓</span></div>`;
+        }
+        function addToHistory() {
+            const tx = pendingTx;
+            const now = new Date();
+            allHistory.unshift({ id: 'tx_' + Date.now(), dir: 'out', chain: tx.chain, label: 'Sent', addr: tx.to, amount: tx.amt, price: tx.price, date: 'Today ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }), hash: generatedHash, sig: generatedSig });
+            renderHistory();
+        }
+        function cancelSigning() { closeSigning(); }
+        function closeSigning() { document.getElementById('signing-modal').classList.remove('open'); }
+        function otpMove(i) { const v = document.getElementById('o' + i).value; if (v && i < 5) document.getElementById('o' + (i + 1)).focus(); }
+
+        // =====================
+        // HISTORY
+        // =====================
+        function filterHistory(f, btn) {
+            historyFilter = f;
+            document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            renderHistory();
+        }
+        function renderHistory() {
+            const filtered = allHistory.filter(tx => historyFilter === 'all' || (historyFilter === 'sent' && tx.dir === 'out') || (historyFilter === 'received' && tx.dir === 'in'));
+            if (!filtered.length) { document.getElementById('history-list').innerHTML = '<div style="text-align:center;color:var(--color-text-tertiary);font-size:13px;padding:2rem 0">No transactions</div>'; return; }
+            document.getElementById('history-list').innerHTML = filtered.map(tx => {
+                const usd = (tx.amount * tx.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const t = tx.ticker || tx.chain.toUpperCase();
+                return `<div class="history-item" onclick="toggleHistoryItem('${tx.id}')">
+        <div class="history-top">
+          <div class="history-icon ${tx.dir}"><i class="ti ti-arrow-${tx.dir === 'in' ? 'down-left' : 'up-right'}"></i></div>
+          <div class="history-meta"><div class="history-label">${tx.label}</div><div class="history-chain">${tx.chain.toUpperCase()} · ${tx.date}</div></div>
+          <div class="history-amount"><div class="amt ${tx.dir}">${tx.dir === 'out' ? '-' : '+'}${tx.amount} ${t}</div><div class="usd">$${usd}</div></div>
+        </div>
+        <div class="history-details" id="detail-${tx.id}">
+          <div class="detail-row"><span class="detail-label">Address</span><span class="detail-val">${tx.addr.slice(0, 14)}…${tx.addr.slice(-8)}</span></div>
+          <div class="detail-row"><span class="detail-label">TX hash</span><span class="detail-val">${tx.hash.slice(0, 12)}…${tx.hash.slice(-10)}</span></div>
+          <div class="detail-row"><span class="detail-label">Signature</span><span class="detail-val">${tx.sig.slice(0, 18)}…</span></div>
+          <div class="detail-row"><span class="detail-label">Signed</span><span class="detail-val" style="font-family:var(--font-sans);color:#0F6E56">✓ Cryptographically verified</span></div>
+        </div>
+      </div>`;
+            }).join('');
+        }
+        function toggleHistoryItem(id) { document.getElementById('detail-' + id).classList.toggle('open'); }
+
+        // =====================
+        // SEED PHRASE
+        // =====================
+        function buildSeedGrid() {
+            document.getElementById('seed-grid').innerHTML = SEED_WORDS.map((w, i) => `
+      <div class="seed-word"><span class="seed-num">${i + 1}.</span><span class="seed-val" id="sw${i}">${w}</span></div>`).join('');
+        }
+        function buildVerifyGrid() {
+            document.getElementById('verify-grid').innerHTML = VERIFY_POSITIONS.map(pos => `
+      <div><div style="font-size:11px;color:var(--color-text-tertiary);margin-bottom:4px">Word #${pos + 1}</div>
+      <input class="verify-input" id="vi${pos}" placeholder="word ${pos + 1}" oninput="checkVerifyInput(${pos})" /></div>`).join('');
+        }
+        function toggleReveal() {
+            seedRevealed = !seedRevealed;
+            document.querySelectorAll('.seed-val').forEach(el => el.classList.toggle('revealed', seedRevealed));
+            document.getElementById('reveal-label').textContent = seedRevealed ? 'Hide words' : 'Reveal words';
+            document.getElementById('reveal-icon').className = seedRevealed ? 'ti ti-eye-off' : 'ti ti-eye';
+        }
+        function copySeed() {
+            if (!seedRevealed) { showToast('Reveal words first', ''); return; }
+            navigator.clipboard.writeText(SEED_WORDS.join(' ')).catch(() => { });
+            showToast('Seed phrase copied — keep it safe!', '');
+        }
+        function checkVerifyInput(pos) {
+            const inp = document.getElementById('vi' + pos);
+            const val = inp.value.trim().toLowerCase();
+            inp.className = 'verify-input' + (val === '' ? '' : val === SEED_WORDS[pos] ? ' ok' : ' bad');
+        }
+        function verifySeed() {
+            const ok = VERIFY_POSITIONS.every(pos => document.getElementById('vi' + pos).value.trim().toLowerCase() === SEED_WORDS[pos]);
+            if (ok) {
+                seedVerified = true;
+                document.getElementById('backup-done').style.display = 'flex';
+                document.getElementById('seed-dot').style.background = '#1D9E75';
+                document.getElementById('seed-status-val').textContent = 'Verified ✓';
+                showToast('Backup verified ✓', 'success');
+            } else { showToast('Some words are incorrect', 'danger'); }
+        }
+
+        // =====================
+        // FREEZE & KILL
+        // =====================
+        function freezeAddress() {
+            const input = document.getElementById('freeze-input');
+            const addr = input.value.trim();
+            if (!addr) { showToast('Enter an address', ''); return; }
+            if (frozenAddresses.includes(addr.toLowerCase())) { showToast('Already frozen', ''); return; }
+            frozenAddresses.push(addr.toLowerCase());
+            input.value = ''; renderFrozenList();
+            showToast('Address frozen ❄', '');
+        }
+        function unfreezeAddress(addr) { frozenAddresses = frozenAddresses.filter(a => a !== addr); renderFrozenList(); showToast('Address unfrozen', ''); }
+        function renderFrozenList() {
+            const el = document.getElementById('frozen-list');
+            if (!frozenAddresses.length) { el.innerHTML = '<div class="empty-state">No addresses frozen</div>'; return; }
+            el.innerHTML = frozenAddresses.map(addr => `
+      <div class="frozen-item">
+        <div class="frozen-addr">${addr}</div>
+        <div class="frozen-badge">Frozen</div>
+        <button class="unfreeze-btn" onclick="unfreezeAddress('${addr}')">Unfreeze</button>
+      </div>`).join('');
+        }
+        function toggleSelfFreeze() {
+            if (killActivated) { showToast('Kill switch active', 'danger'); return; }
+            selfFrozen = !selfFrozen; updateFreezeUI();
+            showToast(selfFrozen ? 'Your wallet is now frozen ❄' : 'Wallet unfrozen', '');
+        }
+        function updateFreezeUI() {
+            const frozen = selfFrozen || killActivated;
+            document.getElementById('frozen-overlay').classList.toggle('show', frozen);
+            document.getElementById('balance-card').style.borderColor = frozen ? '#185FA5' : '';
+            const bar = document.getElementById('sec-bar');
+            bar.style.background = frozen ? 'var(--color-background-info)' : '';
+            bar.style.borderColor = frozen ? 'var(--color-border-info)' : '';
+            bar.style.color = frozen ? 'var(--color-text-info)' : '';
+            document.getElementById('sec-bar-text').textContent = frozen ? (killActivated ? '🚨 Kill switch active — ALL assets frozen' : '❄ Wallet frozen — sends blocked') : 'Vault unlocked · PIN + 2FA · AES-256';
+            document.getElementById('btn-send').disabled = frozen;
+            document.getElementById('self-freeze-label').textContent = selfFrozen ? 'Unfreeze my wallet' : 'Freeze my wallet';
+            const sfBtn = document.getElementById('self-freeze-btn');
+            sfBtn.style.background = selfFrozen ? '#185FA5' : '';
+            sfBtn.style.color = selfFrozen ? '#E6F1FB' : '';
+            sfBtn.style.borderColor = selfFrozen ? 'transparent' : '';
+        }
+        function armKillSwitch() {
+            if (killActivated) {
+                killActivated = false; selfFrozen = false;
+                document.getElementById('kill-btn').classList.remove('armed');
+                document.getElementById('kill-label').textContent = 'Activate kill switch';
+                document.getElementById('kill-status').textContent = 'All systems nominal';
+                updateFreezeUI(); showToast('Kill switch deactivated', '');
+                return;
+            }
+            document.getElementById('kill-confirm-input').value = '';
+            document.getElementById('modal-kill').classList.add('open');
+        }
+        function closeKillModal() { document.getElementById('modal-kill').classList.remove('open'); }
+        function executeKillSwitch() {
+            if (document.getElementById('kill-confirm-input').value.trim() !== 'KILL SWITCH') { showToast('Type exactly: KILL SWITCH', 'danger'); return; }
+            closeKillModal(); killActivated = true; selfFrozen = true;
+            document.getElementById('kill-btn').classList.add('armed');
+            document.getElementById('kill-label').textContent = 'Deactivate kill switch';
+            document.getElementById('kill-status').textContent = '🚨 Emergency lockdown active — click to deactivate';
+            updateFreezeUI(); showToast('🚨 Kill switch activated — all assets frozen', 'danger');
+        }
+
+        // =====================
+        // UTILITIES
+        // =====================
+        function showToast(msg, type) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'toast' + (type ? (' ' + type) : '') + ' show';
+            setTimeout(() => t.classList.remove('show'), 2500);
+        }
+    </script>
+</body>
+
+</html>
